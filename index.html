@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>for you</title>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { 
+      margin: 0; height: 100vh; 
+      background: linear-gradient(-45deg, #e8f0eb, #fce4ec, #e0f2f1, #f3e5f5);
+      background-size: 400% 400%;
+      animation: gradientBG 15s ease infinite;
+      color: #2f3e36; font-family: 'Quicksand', sans-serif; 
+      display: flex; justify-content: center; align-items: center; 
+      overflow: hidden; position: relative;
+    } 
+
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .container { 
+      position: relative; z-index: 10; text-align: center; 
+      max-width: 550px; padding: 40px; 
+      background: rgba(255, 255, 255, 0.4); backdrop-filter: blur(10px);
+      border-radius: 30px; border: 1px solid rgba(255, 255, 255, 0.5);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.05); margin: 20px; 
+    } 
+
+    /* Memory Match Styling */
+    .memory-game {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 10px; margin: 20px auto; max-width: 300px;
+    }
+    .memory-card {
+      width: 80px; height: 80px; background: #9db8a0;
+      border-radius: 15px; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; font-size: 30px;
+      color: transparent; transition: 0.3s; user-select: none;
+    }
+    .memory-card.flipped { background: white; color: #2f3e36; transform: rotateY(180deg); }
+    .memory-card.matched { background: #fce4ec; cursor: default; color: #2f3e36; }
+
+    /* Interaction Icons */
+    .interactive-icon { 
+        font-size: 100px; cursor: pointer; transition: transform 0.2s ease; 
+        margin: 20px 0; user-select: none;
+    }
+    .interactive-icon:active { transform: scale(0.9); }
+    .shake { animation: shake 0.4s infinite; }
+    @keyframes shake {
+      0%, 100% { transform: rotate(0); }
+      25% { transform: rotate(8deg); }
+      75% { transform: rotate(-8deg); }
+    }
+
+    h2 { font-weight: 600; margin-bottom: 5px; text-transform: lowercase; } 
+    p { font-weight: 400; line-height: 1.8; margin-top: 10px; font-size: 1rem; }
+
+    .fade { animation: fadeIn 1.2s ease forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+    button { 
+      margin: 12px 8px; padding: 14px 28px; border: none; border-radius: 30px; 
+      cursor: pointer; font-size: 15px; background: #9db8a0; color: #ffffff; 
+      transition: all 0.3s ease; font-family: inherit;
+    }
+    button:hover { background: #8aa894; transform: translateY(-2px); }
+
+    #vinyl { 
+      width: 220px; height: 220px; border-radius: 50%; 
+      animation: spin 10s linear infinite; border: 8px solid #333;
+    }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <audio id="bgMusic" src="Kalapastangan.mp3" loop></audio>
+
+  <div class="container fade" id="game1">
+    <h2>memory match</h2>
+    <p>match the pairs to proceed</p>
+    <div class="memory-game" id="memoryGrid"></div>
+  </div>
+
+  <div class="container hidden fade" id="game2">
+    <h2>growth</h2>
+    <p>tap the sprout to make it bloom</p>
+    <div class="interactive-icon" id="flower" onclick="tapFlower()">🌱</div>
+    <div style="font-weight: 600; color: #9db8a0;" id="flowerText">0%</div>
+  </div>
+
+  <div class="container hidden fade" id="game3">
+    <h2>the discovery</h2>
+    <p>tap the bottle to reveal the letter</p>
+    <div class="interactive-icon" id="bottle" onclick="tapBottle()">🍾</div>
+    <div style="font-weight: 600; color: #9db8a0;" id="bottleText">0%</div>
+  </div>
+
+  <div class="container hidden" id="messageBox">
+    <p id="messageText" class="fade"></p>
+    <button id="nextBtn" onclick="nextMessage()">next</button>
+    <button id="endBtn" class="hidden" onclick="showSong()">end</button>
+  </div>
+
+  <div class="container hidden fade" id="songScreen">
+    <h2>Kalapastangan</h2>
+    <p>fitterkarma</p>
+    <img id="vinyl" src="vinyl.jpg" alt="Vinyl">
+  </div>
+
+  <script>
+    const music = document.getElementById("bgMusic");
+    
+    // --- MEMORY MATCH ---
+    const symbols = ['❤', '🌸', '✨', '❤', '🌸', '✨'];
+    let flipped = [], matches = 0;
+
+    function initGame() {
+      const grid = document.getElementById("memoryGrid");
+      symbols.sort(() => Math.random() - 0.5);
+      symbols.forEach(s => {
+        const card = document.createElement("div");
+        card.className = "memory-card"; card.dataset.symbol = s; card.innerText = s;
+        card.onclick = () => {
+          if (flipped.length < 2 && !card.classList.contains('flipped')) {
+            card.classList.add('flipped'); flipped.push(card);
+            if (flipped.length === 2) setTimeout(checkMatch, 600);
+          }
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    function checkMatch() {
+      if (flipped[0].dataset.symbol === flipped[1].dataset.symbol) {
+        flipped.forEach(c => c.classList.add('matched'));
+        matches++;
+        if (matches === 3) setTimeout(() => {
+            document.getElementById("game1").classList.add("hidden");
+            document.getElementById("game2").classList.remove("hidden");
+        }, 800);
+      } else { flipped.forEach(c => c.classList.remove('flipped')); }
+      flipped = [];
+    }
+
+    // --- FLOWER BLOOM ---
+    let flowerTaps = 0;
+    function tapFlower() {
+      flowerTaps++;
+      const f = document.getElementById("flower");
+      const progress = Math.round((flowerTaps / 10) * 100);
+      document.getElementById("flowerText").innerText = progress + "%";
+      
+      if(flowerTaps === 4) f.innerText = "🌿";
+      if(flowerTaps === 7) f.innerText = "🪴";
+      if(flowerTaps >= 10) {
+        f.innerText = "🌸";
+        setTimeout(() => {
+            document.getElementById("game2").classList.add("hidden");
+            document.getElementById("game3").classList.remove("hidden");
+        }, 800);
+      }
+    }
+
+    // --- BOTTLE POP ---
+    let bottleTaps = 0;
+    function tapBottle() {
+      bottleTaps++;
+      const b = document.getElementById("bottle");
+      const progress = Math.round((bottleTaps / 12) * 100);
+      document.getElementById("bottleText").innerText = progress + "%";
+      b.classList.add("shake");
+      setTimeout(() => b.classList.remove("shake"), 200);
+
+      if (bottleTaps >= 12) {
+        b.innerText = "📜";
+        setTimeout(() => {
+            music.play();
+            document.getElementById("game3").classList.add("hidden");
+            document.getElementById("messageBox").classList.remove("hidden");
+            updateMessage();
+        }, 800);
+      }
+    }
+
+    // --- MESSAGE LOGIC ---
+    let messageParts = [
+      "happy valentine’s day!",
+      "i really hope your heart and mind are always happy and at peace. i know you’re capable of that because you’re such a sentimental person, and the way you see life, even when things get messy, is always positive. that’s something i’ve always admired about you, and it’s something i’ve learned from you too.",
+      "sometimes i really feel like God sent you into my life, even if i still don’t fully get why. you give me a kind of peace i’ve never really felt from the people around me, or from the environment i grew up in.",
+      "whenever i talk to you, everything feels lighter, like the weight in my chest slowly eases. it’s that kind of comfort that’s rare to find, and maybe that’s why i get scared sometimes.",
+      "i’m scared that by being distant or not saying enough, i might end up hurting you without meaning to.",
+      "it’s funny how i can say things to you that i’ve never said to anyone else. you make me feel safe enough to be honest and vulnerable, and that’s really rare.",
+      "minahal kasi kita, and even now minamahal padin kita. even if things get complicated or messy sometimes, i’ll always be grateful for everything you’ve given me just by being yourself.",
+      "tunay nga na ang sarap magmahal ng taong mahal ang sarili nila. because of you, i’ve slowly learned how to love myself more too, how to think positively, and how to notice the good things around me.",
+      "lately, i realized that ever since i met you, so many things in me have changed. i can’t even list them all, but i want you to know that you’re a huge reason why. somehow, you helped me find myself again, even from afar.",
+      "it’s wild to realize how much someone can affect you without even trying, just by being who they are. you’ve made me want to be better, to see life differently, and to appreciate myself more. and i don’t think i can ever fully thank you for that.",
+      "i hope you know that your existence alone is a gift, not just to me, but to the world around you. you carry a certain kind of light that doesn't just brighten a room, it settles the storms in people like me. i hope you never lose that, and i hope you always remember to be as kind to yourself as you are to everyone else.",
+      "sana wag mong kakalimutan na deserve mo rin lahat ng pagmamahal at pasensya na binibigay mo sa iba. you spend so much time being a light for others, so i hope today, and every day, you feel that light coming back to you too.",
+      "so happy valentine’s day again. thank you for being patient with me, for understanding my silences, and for simply being the person you are. you are so, so loved."
+    ];
+
+    let currentIndex = 0;
+    function updateMessage() {
+      const messageText = document.getElementById("messageText");
+      messageText.classList.remove("fade");
+      void messageText.offsetWidth; 
+      messageText.innerText = messageParts[currentIndex];
+      messageText.classList.add("fade");
+      if (currentIndex === messageParts.length - 1) {
+        document.getElementById("nextBtn").classList.add("hidden");
+        document.getElementById("endBtn").classList.remove("hidden");
+      }
+    }
+
+    function nextMessage() {
+      if(currentIndex < messageParts.length - 1){ currentIndex++; updateMessage(); }
+    }
+
+    function showSong() {
+      document.getElementById("messageBox").classList.add("hidden");
+      document.getElementById("songScreen").classList.remove("hidden");
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
